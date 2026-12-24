@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,33 +30,46 @@ import com.learning.CrudOperation.Exception.StudentNotFoundException;
 import com.learning.CrudOperation.Mapper.StudentMapper;
 import com.learning.CrudOperation.Projection.StudentProjection;
 import com.learning.CrudOperation.Repository.CourseRepository;
+import com.learning.CrudOperation.Repository.StudentJdbcRepository;
 import com.learning.CrudOperation.Repository.StudentRepository;
 import com.learning.CrudOperation.Repository.StudentSpecification;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 
 //Student service implementation and business logic
 @Service
 public class StudentServiceImpl implements StudentService{
-
-	  public final StudentRepository studentRepository;
+	
+	public final StudentRepository studentRepository;
 	  public final StudentMapper mapper;
 	  public final CourseRepository courseRepository;
 	  
-	  public StudentServiceImpl(StudentRepository repository,StudentMapper mapper,CourseRepository courseRepository) {
+	  private final StudentJdbcRepository jdbcRepository;
+	  
+	  private static final Logger logger = LoggerFactory.getLogger(StudentServiceImpl.class); 
+	  
+	  public StudentServiceImpl(StudentRepository repository,StudentMapper mapper,
+			                    CourseRepository courseRepository,StudentJdbcRepository jdbcRepository) {
 		  this.studentRepository = repository;
 		  this.mapper = mapper;
 		  this.courseRepository = courseRepository;
+		  this.jdbcRepository = jdbcRepository;
 	  }
 	    
 	@Transactional
 	@Override
 	public StudentResponseDTO createStudent(StudentRequestDTO dto) {
+		
+		logger.info("Creating student with email: {}", dto.getEmail());
 		 Student student = new Student();
 		 student.setName(dto.getName());
 		 student.setEmail(dto.getEmail());
 		 Optional<Course> optional=  courseRepository.findById(dto.getCourseId());
 		   if(optional.isEmpty()) {
-			   throw new RuntimeException("Please Enter Correct Course Id");
+			   logger.warn("Course not found with ID: {}", dto.getCourseId());
+			   throw new CourseNotFoundException("Please Enter Correct Course Id");
 		   }
 		 student.setCourse(optional.get());
 		 
@@ -64,6 +79,7 @@ public class StudentServiceImpl implements StudentService{
 		 }
 		 
 		 Student savedStudent =  studentRepository.save(student);
+		 logger.info("Student created successfully with ID: {}", savedStudent.getId());
 		
 		return mapper.toResponseDTO(savedStudent);
 	}
@@ -111,7 +127,7 @@ public class StudentServiceImpl implements StudentService{
 		 
 		 Optional<Course> optional=  courseRepository.findById(studentDetails.getCourseId());
 		   if(optional.isEmpty()) {
-			   throw new RuntimeException("Please Enter Correct Course Id");
+			   throw new CourseNotFoundException("Please Enter Correct Course Id");
 		   }
 		   existingStudent.setCourse(optional.get());
 		 
@@ -446,4 +462,23 @@ public class StudentServiceImpl implements StudentService{
 		studentRepository.saveAll(students);
 	}
 
+    @PostConstruct
+    public void init() {
+        System.out.println("StudentServiceImpl Bean Initialized");
+    }
+    
+    @PreDestroy
+    public void destroy() {
+        System.out.println("StudentServiceImpl Bean Destroyed");
+        logger.info("StudentServiceImpl Bean Destroyed");
+    }
+    @Override
+    public Integer countActiveStudents() {
+        return jdbcRepository.countActiveStudents();
+    }
+    
+    @Override
+    public List<String> findAllActiveStudentNames() {
+        return jdbcRepository.findAllActiveStudentNames();
+    }
 }

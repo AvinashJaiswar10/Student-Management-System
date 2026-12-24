@@ -58,4 +58,8 @@ public interface StudentService {
 	
 	void bulkDeleteStudents(List<Long> ids);
 	
+	Integer countActiveStudents();
+	
+	List<String> findAllActiveStudentNames();
+	
 }

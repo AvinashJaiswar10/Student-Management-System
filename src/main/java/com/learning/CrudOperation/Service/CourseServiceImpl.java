@@ -10,6 +10,7 @@ import com.learning.CrudOperation.DTO.CourseResponseDTO;
 import com.learning.CrudOperation.Entity.Course;
 import com.learning.CrudOperation.Exception.CourseAlreadyExistsException;
 import com.learning.CrudOperation.Exception.CourseHasEnrolledStudentsException;
+import com.learning.CrudOperation.Exception.CourseNotFoundException;
 import com.learning.CrudOperation.Mapper.CourseMapper;
 import com.learning.CrudOperation.Repository.CourseRepository;
 import com.learning.CrudOperation.Repository.StudentRepository;
@@ -64,7 +65,7 @@ public class CourseServiceImpl implements CourseService{
 	public CourseResponseDTO getCourseById(Long id) {
 		 
       Course course = courseRepository.findById(id).
-    		          orElseThrow(() -> new RuntimeException("Course Not Found"));
+    		          orElseThrow(() -> new CourseNotFoundException("Course Not Found"));
 		
 		return courseMapper.toResponseDTO(course);
 	}
@@ -73,7 +74,7 @@ public class CourseServiceImpl implements CourseService{
 	public CourseResponseDTO updateCourse(Long id, CourseRequestDTO dto) {
 		
 		 Course course = courseRepository.findById(id).
-		          orElseThrow(() -> new RuntimeException("Course Not Found"));
+		          orElseThrow(() -> new CourseNotFoundException("Course Not Found"));
 		 
 		 boolean checkCourse = courseRepository.existsByCourseNameIgnoreCaseAndIdNot(dto.getCourseName(), id) ;
 		
@@ -92,7 +93,7 @@ public class CourseServiceImpl implements CourseService{
 	public void deleteCourse(Long id) {
 		
 		 Course course = courseRepository.findById(id).
-		          orElseThrow(() -> new RuntimeException("Course Not Found"));
+		          orElseThrow(() -> new CourseNotFoundException("Course Not Found"));
 		 
 		 if(studentRepository.existsByCourse_Id(id)) {
 			 throw new CourseHasEnrolledStudentsException("Cannot delete course because students are enrolled in it");

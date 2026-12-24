@@ -1,6 +1,7 @@
 package com.learning.CrudOperation.Controller;
 
 import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -336,6 +337,26 @@ public class StudentController {
 		  
 		   return new ResponseEntity<ApiResponseDTO<Void>>(response,HttpStatus.OK);
 	   }
+	  
+	  @GetMapping("/count")
+	  public ResponseEntity<ApiResponseDTO<Integer>> countActiveStudents() {
+
+	      Integer count = service.countActiveStudents();
+
+	      return ResponseEntity.ok(
+	          new ApiResponseDTO<>(true, "Active student count fetched successfully", count)
+	      );
+	  }
+	  
+	  @GetMapping("/names")
+	  public ResponseEntity<ApiResponseDTO<List<String>>> findAllActiveStudentNames() {
+
+	      List<String> names = service.findAllActiveStudentNames();
+
+	      return ResponseEntity.ok(
+	          new ApiResponseDTO<>(true, "Active student names fetched successfully", names)
+	      );
+	  }
 	  
 }
 
